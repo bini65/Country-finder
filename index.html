@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Country Finder</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #f0f4f8;
+        color: #1e293b;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2rem 1rem;
+      }
+
+      h1 {
+        margin-bottom: 0.5rem;
+        color: #0f172a;
+      }
+
+      .subtitle {
+        margin-bottom: 1.5rem;
+        color: #475569;
+        font-size: 0.95rem;
+      }
+
+      .search-box {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 2rem;
+        width: 100%;
+        max-width: 420px;
+      }
+
+      input {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 1rem;
+        outline: none;
+      }
+
+      input:focus {
+        border-color: #4f46e5;
+      }
+
+      button {
+        padding: 0.75rem 1.25rem;
+        background: #4f46e5;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: background 0.2s;
+      }
+
+      button:hover {
+        background: #4338ca;
+      }
+
+      .card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        width: 100%;
+        max-width: 500px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+        text-align: center;
+      }
+
+      .flag {
+        width: 120px;
+        border-radius: 6px;
+        margin-bottom: 1rem;
+        border: 1px solid #e2e8f0;
+      }
+
+      .country-name {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+      }
+
+      .info {
+        text-align: left;
+        margin-top: 1rem;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem 1rem;
+        font-size: 0.95rem;
+      }
+
+      .info span.label {
+        color: #64748b;
+        font-weight: 600;
+      }
+
+      .error {
+        color: #b91c1c;
+        margin-top: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🌍 Country Finder</h1>
+    <p class="subtitle">
+      Search by ISO code (e.g. ET, US, GB, JP) or country name
+    </p>
+
+    <div class="search-box">
+      <input
+        type="text"
+        id="countryInput"
+        placeholder="Enter country code or name..."
+      />
+      <button id="searchBtn">Search</button>
+    </div>
+
+    <div id="result" class="card" style="display: none">
+      <img id="flag" class="flag" alt="Flag" referrerpolicy="no-referrer" />
+      <div id="countryName" class="country-name"></div>
+      <div class="info">
+        <span class="label">Capital:</span><span id="capital"></span>
+        <span class="label">Region:</span><span id="region"></span>
+        <span class="label">Population:</span><span id="population"></span>
+        <span class="label">Area:</span><span id="area"></span>
+        <span class="label">Currency:</span><span id="currency"></span>
+        <span class="label">Language:</span><span id="language"></span>
+      </div>
+    </div>
+
+    <p id="message" class="error" style="display: none"></p>
+
+    <script>
+      const input = document.getElementById("countryInput");
+      const searchBtn = document.getElementById("searchBtn");
+      const result = document.getElementById("result");
+      const message = document.getElementById("message");
+
+      async function searchCountry() {
+        const query = input.value.trim();
+
+        if (!query) {
+          result.style.display = "none";
+          showMessage("Please type a country code or name.");
+          return;
+        }
+
+        result.style.display = "none";
+        message.style.display = "none";
+
+        const fields =
+          "name,capital,region,population,area,currencies,languages,flag";
+
+        try {
+          let url;
+
+          if (/^[a-zA-Z]{2,3}$/.test(query)) {
+            url = `https://countries.dev/alpha/${query.toUpperCase()}?fields=${fields}`;
+          } else {
+            url = `https://countries.dev/name/${encodeURIComponent(query)}?fields=${fields}`;
+          }
+
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("Country not found");
+
+          const data = await response.json();
+
+          let country;
+          if (Array.isArray(data)) {
+            country =
+              data.find((c) => c.name.toLowerCase() === query.toLowerCase()) ||
+              data[0];
+          } else {
+            country = data;
+          }
+
+          if (!country) throw new Error("No country found");
+
+          document.getElementById("flag").src = country.flag;
+          document.getElementById("countryName").textContent = country.name;
+          document.getElementById("capital").textContent =
+            country.capital || "—";
+          document.getElementById("region").textContent = country.region || "—";
+          document.getElementById("population").textContent = country.population
+            ? country.population.toLocaleString()
+            : "—";
+          document.getElementById("area").textContent = country.area
+            ? `${country.area.toLocaleString()} km²`
+            : "—";
+          document.getElementById("currency").textContent =
+            country.currencies?.[0]?.name || "—";
+          document.getElementById("language").textContent =
+            country.languages?.[0]?.name || "—";
+
+          result.style.display = "block";
+        } catch (err) {
+          showMessage(
+            "❌ Could not find that country. Try ET, US, or Ethiopia.",
+          );
+        }
+      }
+
+      function showMessage(text) {
+        message.textContent = text;
+        message.style.display = "block";
+      }
+
+      searchBtn.addEventListener("click", searchCountry);
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") searchCountry();
+      });
+    </script>
+  </body>
+</html>
